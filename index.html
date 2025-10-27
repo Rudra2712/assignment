@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ARQ Protocol Simulator</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="logo">
+                <h1>ARQ<span>Simulator</span></h1>
+            </div>
+            
+            <nav class="protocol-nav">
+                <h3>Protocol Selection</h3>
+                <button class="protocol-option active" data-protocol="stopwait">
+                    <span class="icon">⏸️</span>
+                    <div>
+                        <strong>Stop & Wait</strong>
+                        <small>One at a time</small>
+                    </div>
+                </button>
+                <button class="protocol-option" data-protocol="gobackn">
+                    <span class="icon">↩️</span>
+                    <div>
+                        <strong>Go-Back-N</strong>
+                        <small>Window with rollback</small>
+                    </div>
+                </button>
+                <button class="protocol-option" data-protocol="selectiverepeat">
+                    <span class="icon">🎯</span>
+                    <div>
+                        <strong>Selective Repeat</strong>
+                        <small>Smart retransmission</small>
+                    </div>
+                </button>
+            </nav>
+
+            <div class="controls-section">
+                <h3>Network Settings</h3>
+                
+                <div class="control-item">
+                    <label>
+                        <span>Packet Loss</span>
+                        <strong id="lossDisplay">15%</strong>
+                    </label>
+                    <input type="range" id="lossRate" min="0" max="100" value="15">
+                </div>
+
+                <div class="control-item">
+                    <label>
+                        <span>Transmission Delay</span>
+                        <strong id="delayDisplay">800ms</strong>
+                    </label>
+                    <input type="range" id="transmissionDelay" min="200" max="2000" value="800" step="100">
+                </div>
+
+                <div class="control-item" id="windowControl">
+                    <label>
+                        <span>Window Size</span>
+                    </label>
+                    <input type="number" id="windowSize" min="1" max="8" value="4">
+                </div>
+            </div>
+
+            <button class="toggle-details-btn" id="toggleDetailsBtn">
+                <span>📊</span> Show Protocol Details
+            </button>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Header -->
+            <header class="top-bar">
+                <div class="protocol-info">
+                    <h2 id="protocolTitle">Stop & Wait Protocol</h2>
+                    <p id="protocolDescription">Send one packet and wait for acknowledgment</p>
+                </div>
+                <div class="status-badge" id="statusBadge">
+                    <span class="status-dot"></span>
+                    <span id="statusText">Ready</span>
+                </div>
+            </header>
+
+            <!-- Chat Interface -->
+            <section class="chat-container">
+                <div class="chat-box" id="chatBoxA">
+                    <div class="chat-header">
+                        <div class="user-avatar">👤</div>
+                        <span>User A</span>
+                    </div>
+                    <div class="messages-area" id="messagesA"></div>
+                    <div class="input-area">
+                        <input type="text" id="inputA" placeholder="Type your message...">
+                        <button class="send-btn" id="sendBtnA">
+                            <span>Send</span>
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                                <path d="M22 2L11 13M22 2L15 22L11 13M22 2L2 9L11 13" stroke="currentColor" stroke-width="2"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="chat-box" id="chatBoxB">
+                    <div class="chat-header">
+                        <div class="user-avatar">👤</div>
+                        <span>User B</span>
+                    </div>
+                    <div class="messages-area" id="messagesB"></div>
+                    <div class="input-area">
+                        <input type="text" id="inputB" placeholder="Type your message...">
+                        <button class="send-btn" id="sendBtnB">
+                            <span>Send</span>
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                                <path d="M22 2L11 13M22 2L15 22L11 13M22 2L2 9L11 13" stroke="currentColor" stroke-width="2"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Visualization Area (appears when sending) -->
+            <section class="visualization-section" id="visualizationSection" style="display: none;">
+                <h3>Packet Transmission</h3>
+                <div class="visualization-canvas" id="visualizationCanvas">
+                    <div class="node sender-node">
+                        <div class="node-circle">📤</div>
+                        <span>Sender</span>
+                        <div class="node-info" id="senderInfo">Seq: 0</div>
+                    </div>
+                    <div class="transmission-line"></div>
+                    <div class="node receiver-node">
+                        <div class="node-circle">📥</div>
+                        <span>Receiver</span>
+                        <div class="node-info" id="receiverInfo">Expect: 0</div>
+                    </div>
+                </div>
+
+                <!-- Window Display -->
+                <div class="windows-display">
+                    <div class="window-panel">
+                        <h4>Sender Window</h4>
+                        <div class="window-slots" id="senderWindow"></div>
+                    </div>
+                    <div class="window-panel">
+                        <h4>Receiver Buffer</h4>
+                        <div class="window-slots" id="receiverBuffer"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Protocol Details Panel (toggleable) -->
+            <section class="details-panel" id="detailsPanel" style="display: none;">
+                <div class="details-header">
+                    <h3>Protocol Statistics & Logs</h3>
+                    <button class="close-btn" id="closeDetailsBtn">✕</button>
+                </div>
+                
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <span class="stat-label">Packets Sent</span>
+                        <span class="stat-value" id="packetsSent">0</span>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-label">Delivered</span>
+                        <span class="stat-value" id="packetsDelivered">0</span>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-label">Retransmissions</span>
+                        <span class="stat-value" id="retransmissions">0</span>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-label">Efficiency</span>
+                        <span class="stat-value" id="efficiency">100%</span>
+                    </div>
+                </div>
+
+                <div class="log-section">
+                    <h4>Protocol Activity Log</h4>
+                    <div class="log-container" id="logContainer"></div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
